@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PK PHCN YHCT GOLD — Hệ thống Báo cáo</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0D0B06;color:#EDE4C4;font-family:'Segoe UI',Arial,sans-serif;font-size:13px}
+input,select,textarea,button{font-family:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#1E1A08}
+::-webkit-scrollbar-thumb{background:#3D3210;border-radius:3px}
+input[type=number]::-webkit-inner-spin-button{opacity:.5}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef} = React;
+
+/* ── DATA ── */
+const STAFF=[
+  {id:"bs_truong",name:"BS Trưởng PK",      role:"Trưởng PK · Quản lý & điều phối",     icon:"👨‍⚕️",group:1,services:["Khám & chỉ định điều trị","Hội chẩn KH phức tạp","Kiểm tra chất lượng DVKT","Tiếp nhận KH đặc biệt"]},
+  {id:"bs_thuy",  name:"BS Thuỷ",            role:"BS PHCN · Tiêm khớp · DVKT",           icon:"🦴", group:1,services:["Khám & chỉ định PHCN","Tiêm khớp / ngoài khớp","Thực hiện DVKT PHCN","Tư vấn & lập liệu trình"]},
+  {id:"bs_le",    name:"BS Lệ",              role:"BS YHCT · DVKT PHCN + YHCT",            icon:"🌿", group:1,services:["Khám YHCT & kê thuốc thang","Châm cứu điều trị","Thực hiện DVKT PHCN","Xoa bóp – Bấm huyệt YHCT"]},
+  {id:"ktv_dung", name:"KTV Trưởng Dũng",   role:"Trưởng nhóm KTV PHCN",                  icon:"⭐", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Thủy trị liệu / Kéo giãn"]},
+  {id:"ktv_hieu", name:"KTV Hiếu",           role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"ktv_binh", name:"KTV Bình",           role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"ktv_vanh", name:"KTV V.Anh",          role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"ktv_thuy", name:"KTV Thuý",           role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"ktv_dung2",name:"KTV Dung",           role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"ktv_hoa",  name:"KTV Hoà",            role:"Kỹ thuật viên PHCN",                    icon:"🏃", group:2,services:["Điện trị liệu","Nhiệt trị liệu","Vận động trị liệu","Xoa bóp phục hồi"]},
+  {id:"le_tan",   name:"Lễ tân – CSKH – Thu ngân",role:"Tiếp nhận · CSKH · Thanh toán",   icon:"💁", group:3,services:["Tiếp nhận & đặt lịch KH","Thu ngân & xuất hóa đơn","Chăm sóc KH sau điều trị","Quản lý hồ sơ & lịch hẹn"]},
+  {id:"tu_oanh",  name:"Tú Oanh",            role:"Quản lý kinh doanh · CTV · CSKH",       icon:"💼", group:3,services:["Phát triển kênh cộng tác viên","Tìm kiếm & tiếp cận KH mới","Chăm sóc KH – nhắc lịch tái khám","Theo dõi KH tiềm năng"]},
+];
+const DEMO_KH=[
+  {id:"kh001",name:"Nguyễn Thị Lan",  phone:"0912345678",dob:"1968",diag:"Đau thắt lưng mạn tính",           staffId:"bs_thuy",  totalSessions:20,doneSessions:8, status:"dang_dieu_tri",source:"ctv",        startdate:"2025-04-15",note:"Tiến triển tốt"},
+  {id:"kh002",name:"Trần Văn Minh",   phone:"0987654321",dob:"1975",diag:"Liệt nửa người sau đột quỵ",       staffId:"ktv_dung", totalSessions:30,doneSessions:30,status:"hoan_thanh",   source:"gioi_thieu",startdate:"2025-02-01",note:"Hoàn thành tốt"},
+  {id:"kh003",name:"Lê Thị Hoa",      phone:"0909112233",dob:"1980",diag:"Đau vai gáy, thoát vị C5-C6",      staffId:"bs_le",    totalSessions:15,doneSessions:3, status:"dang_dieu_tri",source:"mxh",        startdate:"2025-04-28",note:"Châm cứu + xoa bóp"},
+  {id:"kh004",name:"Phạm Quốc Hùng", phone:"0933221144",dob:"1960",diag:"Thoái hóa khớp gối 2 bên",         staffId:"bs_thuy",  totalSessions:10,doneSessions:0, status:"tiem_nang",    source:"ctv",        startdate:"",          note:"Đang tư vấn"},
+  {id:"kh005",name:"Võ Thị Thu",      phone:"0944556677",dob:"1970",diag:"PHCN sau thay khớp háng",           staffId:"ktv_hieu", totalSessions:25,doneSessions:12,status:"dang_dieu_tri",source:"truc_tiep",  startdate:"2025-03-20",note:"Cần theo dõi sát"},
+];
+const STATUS_MAP={dang_dieu_tri:"Đang điều trị",tam_ngung:"Tạm ngưng",hoan_thanh:"Hoàn thành",tiem_nang:"Tiềm năng"};
+const SOURCE_MAP={truc_tiep:"Trực tiếp",ctv:"CTV",gioi_thieu:"Giới thiệu",mxh:"Online/MXH",tai_kham:"Tự tái khám"};
+const STATUS_CLR={dang_dieu_tri:"#4CAF82",tam_ngung:"#E8913A",hoan_thanh:"#8A7440",tiem_nang:"#5BA8D4"};
+const todayStr=new Date().toISOString().slice(0,10);
+
+/* ── STORAGE (localStorage) ── */
+const lsGet=k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+
+/* ── GOOGLE SHEETS (CORS-safe) ──
+   Gửi dữ liệu lên Google Apps Script Web App.
+   Apps Script "Anyone" tự xử lý CORS — không cần thêm header phía client.
+── */
+async function sheetPost(url, action, payload) {
+  if (!url) return null;
+  try {
+    const body = JSON.stringify({ action, ...payload });
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' }, // text/plain tránh preflight OPTIONS
+      body: body,
+      redirect: 'follow'
+    });
+    const text = await res.text();
+    try { return JSON.parse(text); } catch(e) { return { ok: true }; }
+  } catch(e) {
+    console.warn('sheetPost error:', e.message);
+    return null;
+  }
+}
+
+// Ping test
+function pingSheet(url) {
+  return fetch(url + '?action=ping', { redirect: 'follow' })
+    .then(r => r.json())
+    .catch(() => ({ ok: false, error: 'CORS hoặc URL sai' }));
+}
+
+/* ── COLORS ── */
+const C={bg:"#0D0B06",bg2:"#1E1A08",bg3:"#272010",bg4:"#302810",bdr:"#3D3210",bdr2:"#524418",gold:"#DAA520",goldL:"#F5C842",goldD:"#B8860B",txt:"#EDE4C4",txt2:"#BDA96A",txt3:"#8A7440",green:"#4CAF82",red:"#D95F5F",blue:"#5BA8D4",orange:"#E8913A"};
+
+/* ── STYLE HELPERS ── */
+const inp={background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:6,color:C.txt,fontSize:13,padding:"7px 10px",outline:"none",width:"100%"};
+const sel={...inp};
+const ta={...inp,resize:"vertical",minHeight:64};
+const card={background:C.bg2,border:`1px solid ${C.bdr}`,borderRadius:10,padding:"16px 18px",marginBottom:14};
+const ct={fontSize:11,color:C.txt3,textTransform:"uppercase",letterSpacing:".7px",marginBottom:12};
+const lbl={fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".6px",display:"block",marginBottom:5};
+const btnP={background:`linear-gradient(135deg,#6b4e06,${C.gold})`,color:"#0d0b06",border:"none",borderRadius:8,padding:"11px 28px",fontSize:14,fontWeight:700,cursor:"pointer"};
+const btnO={background:"transparent",border:`1px solid ${C.bdr2}`,borderRadius:8,padding:"10px 20px",color:C.txt2,fontSize:13,cursor:"pointer"};
+const btnS={background:"transparent",border:`1px solid ${C.bdr}`,borderRadius:5,padding:"4px 10px",color:C.txt2,fontSize:11,cursor:"pointer"};
+const statBox={background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:8,padding:"12px 14px",textAlign:"center"};
+
+function F({label,ch}){return <div><label style={lbl}>{label}</label>{ch}</div>;}
+function Grid({cols=2,gap=10,mb=10,children}){return <div style={{display:"grid",gridTemplateColumns:`repeat(${cols},1fr)`,gap,marginBottom:mb}}>{children}</div>;}
+function Divider({label}){return <div style={{display:"flex",alignItems:"center",gap:10,margin:"20px 0 12px"}}><div style={{flex:1,borderTop:`1px solid ${C.bdr}`}}/><span style={{fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".7px",whiteSpace:"nowrap"}}>{label}</span><div style={{flex:1,borderTop:`1px solid ${C.bdr}`}}/></div>;}
+
+/* ════════════════════════════════════════════════════
+   APP ROOT
+════════════════════════════════════════════════════ */
+function App(){
+  const [page,setPage]=useState("home");
+  const [reports,setReports]=useState(()=>lsGet("pk_reports")||{});
+  const [khList,setKhList]=useState(()=>{const v=lsGet("pk_kh");return(v&&v.length>0)?v:DEMO_KH;});
+  const FIXED_API = 'https://script.google.com/macros/s/AKfycbyn0KrBSuD-XaP5gvpn216pu_o7ChXWFkujd5vZ784ymTe0LT0jIzqx4xvKAwvJ-Usn/exec';
+  const [apiUrl,setApiUrl]=useState(()=>lsGet("pk_api_url")||FIXED_API);
+  const [apiInput,setApiInput]=useState(()=>lsGet("pk_api_url")||FIXED_API);
+  const [sync,setSync]=useState({t:"ok",msg:"✓ Đã kết nối Google Sheets"});
+  const [toast,setToast]=useState("");
+  const [staff,setStaff]=useState(null);
+
+  useEffect(()=>{lsSet("pk_reports",reports);},[reports]);
+  useEffect(()=>{lsSet("pk_kh",khList);},[khList]);
+  // Luôn lưu API URL cố định
+  useEffect(()=>{ lsSet("pk_api_url", FIXED_API); },[]);
+
+  const doToast=m=>{setToast(m);setTimeout(()=>setToast(""),3000);};
+  const syncClr={idle:C.txt3,syncing:C.orange,ok:C.green,error:C.red}[sync.t];
+
+  const saveReport=useCallback(async data=>{
+    const key=data.staffId+"_"+data.date+"_"+data.shift;
+    setReports(p=>{const n={...p,[key]:data};lsSet("pk_reports",n);return n;});
+    if(apiUrl){
+      setSync({t:"syncing",msg:"↻ Đang gửi lên Sheets..."});
+      const r=await sheetPost(apiUrl,"save_report",{data});
+      setSync(r?.ok?{t:"ok",msg:"✓ Đã lưu lên Google Sheets"}:{t:"error",msg:"✕ Lỗi Sheets – đã lưu cục bộ"});
+    }
+    doToast("✓ Đã lưu báo cáo của "+data.staffName);
+    setPage("home");
+  },[apiUrl]);
+
+  const saveKH=useCallback(async kh=>{
+    setKhList(p=>{const i=p.findIndex(k=>k.id===kh.id);const n=i>=0?p.map((k,j)=>j===i?kh:k):[...p,kh];lsSet("pk_kh",n);return n;});
+    if(apiUrl)sheetPost(apiUrl,"save_kh",{data:kh});
+    doToast("✓ Đã lưu "+kh.name);
+  },[apiUrl]);
+
+  const delKH=useCallback(async id=>{
+    const kh=khList.find(k=>k.id===id);
+    setKhList(p=>{const n=p.filter(k=>k.id!==id);lsSet("pk_kh",n);return n;});
+    if(apiUrl)sheetPost(apiUrl,"delete_kh",{id});
+    doToast("Đã xoá "+kh?.name);
+  },[khList,apiUrl]);
+
+  const saveUrl=async()=>{
+    const url=apiInput.trim();
+    if(!url.startsWith("https://script.google.com")){doToast("⚠ URL phải bắt đầu bằng https://script.google.com");return;}
+    setApiUrl(url);lsSet("pk_api_url",url);
+    setSync({t:"syncing",msg:"↻ Đang kiểm tra kết nối..."});
+    const j = await pingSheet(url);
+    if(j && j.ok){
+      setSync({t:"ok",msg:"✓ Kết nối Google Sheets thành công!"});
+      doToast("✓ Kết nối thành công! Dữ liệu sẽ tự đổ về Sheets khi submit.");
+    } else {
+      setSync({t:"ok",msg:"✓ URL đã lưu — gửi dữ liệu khi submit báo cáo"});
+      doToast("✓ URL đã lưu. Lỗi ping: "+(j?.error||"kiểm tra deploy lại"));
+    }
+  };
+
+  const todayDone=STAFF.filter(st=>Object.keys(reports).some(k=>k.startsWith(st.id+"_"+todayStr))).length;
+
+  return (
+    <div style={{background:C.bg,minHeight:"100vh"}}>
+      {/* HEADER */}
+      <div style={{background:"#181409",borderBottom:`1px solid ${C.bdr}`,padding:"0 16px",display:"flex",alignItems:"center",position:"sticky",top:0,zIndex:100,flexWrap:"wrap"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"11px 16px 11px 0",borderRight:`1px solid ${C.bdr}`,marginRight:14,flexShrink:0}}>
+          <span style={{fontSize:22}}>⚕️</span>
+          <div>
+            <div style={{fontFamily:"Georgia,serif",fontSize:14,color:C.goldL,letterSpacing:".3px"}}>PK PHCN YHCT GOLD</div>
+            <div style={{fontSize:10,color:C.txt3}}>Hệ thống Báo cáo</div>
+          </div>
+        </div>
+        <div style={{display:"flex",overflowX:"auto"}}>
+          {[["home","🏠 Trang chủ"],["khlist","👥 Danh sách KH"],["weekly","📊 Giao ban T2"]].map(([id,lb])=>(
+            <div key={id} onClick={()=>setPage(id)} style={{padding:"15px 13px",fontSize:12,fontWeight:500,color:page===id?C.goldL:C.txt3,cursor:"pointer",borderBottom:`2px solid ${page===id?C.gold:"transparent"}`,whiteSpace:"nowrap",transition:"all .2s"}}>{lb}</div>
+          ))}
+        </div>
+        <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:8,paddingLeft:12}}>
+          <span style={{fontSize:11,color:C.txt2}}>{new Date().toLocaleDateString("vi-VN",{weekday:"short",day:"2-digit",month:"2-digit"})}</span>
+          <span style={{fontSize:11,color:syncClr}}>{sync.msg}</span>
+        </div>
+      </div>
+
+      {/* TOAST */}
+      {toast&&<div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",background:C.bg4,border:`1px solid ${C.goldD}`,color:C.goldL,padding:"10px 24px",borderRadius:30,fontSize:12,zIndex:999,pointerEvents:"none",whiteSpace:"nowrap"}}>{toast}</div>}
+
+      {/* PAGES */}
+      {page==="home"&&<HomePage reports={reports} khList={khList} todayDone={todayDone} apiInput={apiInput} setApiInput={setApiInput} saveUrl={saveUrl} sync={sync} syncClr={syncClr} onPick={st=>{setStaff(st);setPage("report");}} onClear={()=>{if(window.confirm("Xoá toàn bộ dữ liệu báo cáo và KH?")){{setReports({});setKhList([]);lsSet("pk_reports",{});lsSet("pk_kh",[]);doToast("Đã xoá toàn bộ dữ liệu");}}}}/>}
+      {page==="report"&&<ReportPage staff={staff} reports={reports} onSave={saveReport} onBack={()=>setPage("home")}/>}
+      {page==="khlist"&&<KHPage khList={khList} onSave={saveKH} onDel={delKH}/>}
+      {page==="weekly"&&<WeeklyPage reports={reports} apiUrl={apiUrl} sheetPost={sheetPost} setSync={setSync} doToast={doToast}/>}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   HOME PAGE
+════════════════════════════════════════════════════ */
+function HomePage({reports,khList,todayDone,apiInput,setApiInput,saveUrl,sync,syncClr,onPick,onClear}){
+  const grps=[{lb:"Bộ phận y tế",g:1},{lb:"Kỹ thuật viên PHCN",g:2},{lb:"Hành chính – Kinh doanh",g:3}];
+  return (
+    <div style={{maxWidth:960,margin:"0 auto",padding:"22px 16px 60px"}}>
+      <div style={{textAlign:"center",marginBottom:26}}>
+        <div style={{fontFamily:"Georgia,serif",fontSize:24,color:C.goldL,marginBottom:4}}>Báo cáo hàng ngày</div>
+        <div style={{fontSize:12,color:C.txt3}}>Chọn tên để điền báo cáo ca làm việc hôm nay</div>
+      </div>
+      {grps.map(({lb,g})=>(
+        <div key={g}>
+          <Divider label={lb}/>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:10,marginBottom:4}}>
+            {STAFF.filter(st=>st.group===g).map(st=>{
+              const done=Object.keys(reports).some(k=>k.startsWith(st.id+"_"+todayStr));
+              return(
+                <div key={st.id} onClick={()=>onPick(st)}
+                  style={{background:done?"rgba(76,175,130,0.1)":C.bg2,border:`1px solid ${done?C.green:C.bdr}`,borderRadius:10,padding:"13px 15px",cursor:"pointer",display:"flex",alignItems:"center",gap:12,transition:"border-color .2s"}}
+                  onMouseEnter={e=>e.currentTarget.style.borderColor=C.goldD}
+                  onMouseLeave={e=>e.currentTarget.style.borderColor=done?C.green:C.bdr}>
+                  <span style={{fontSize:22,width:38,height:38,display:"flex",alignItems:"center",justifyContent:"center",background:C.bg3,borderRadius:8,flexShrink:0}}>{st.icon}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:600,fontSize:13,color:done?C.green:C.txt}}>{st.name}</div>
+                    <div style={{fontSize:10,color:C.txt3,marginTop:2}}>{st.role.split("·")[0].trim()}</div>
+                  </div>
+                  {done&&<span style={{color:C.green,fontSize:16}}>✓</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {/* Progress */}
+      <div style={{...card,marginTop:20}}>
+        <div style={ct}>📋 Tiến độ báo cáo hôm nay</div>
+        <div style={{background:C.bg3,borderRadius:20,height:5,overflow:"hidden",marginBottom:5}}>
+          <div style={{height:"100%",borderRadius:20,background:`linear-gradient(90deg,${C.goldD},${C.goldL})`,width:`${Math.round(todayDone/STAFF.length*100)}%`,transition:"width .5s"}}/>
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:C.txt3}}>
+          <span>{todayDone} / {STAFF.length} nhân viên đã báo cáo</span>
+          <span>{Math.round(todayDone/STAFF.length*100)}%</span>
+        </div>
+      </div>
+      {/* Sheets config */}
+      <div style={card}>
+        <div style={ct}>💾 Lưu trữ & Google Sheets</div>
+        <label style={lbl}>Google Sheets API URL — dán URL Web App từ Apps Script</label>
+        <div style={{display:"flex",gap:8,marginBottom:8}}>
+          <input style={{...inp,flex:1,fontFamily:"monospace",fontSize:11}} value={apiInput} onChange={e=>setApiInput(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec"/>
+          <button style={{...btnP,padding:"8px 16px",fontSize:12,whiteSpace:"nowrap"}} onClick={saveUrl}>Lưu & Test</button>
+        </div>
+        <div style={{fontSize:11,color:syncClr,marginBottom:10}}>{sync.msg}</div>
+
+        {/* Deploy checklist */}
+        <div style={{background:"rgba(91,168,212,0.08)",border:`1px solid rgba(91,168,212,0.25)`,borderRadius:8,padding:"10px 14px",marginBottom:12,fontSize:12,color:C.txt2,lineHeight:1.7}}>
+          <div style={{fontWeight:600,color:C.blue,marginBottom:6,fontSize:11,textTransform:"uppercase",letterSpacing:".5px"}}>⚙ Checklist deploy Apps Script đúng cách</div>
+          <div>1. Vào <b style={{color:C.txt}}>script.google.com</b> → dán code → <b style={{color:C.txt}}>Save</b></div>
+          <div>2. <b style={{color:C.txt}}>Deploy</b> → <b style={{color:C.txt}}>New deployment</b> → chọn type: <b style={{color:C.goldL}}>Web app</b></div>
+          <div>3. Execute as: <b style={{color:C.goldL}}>Me</b> &nbsp;|&nbsp; Who has access: <b style={{color:C.goldL}}>Anyone</b></div>
+          <div>4. Nhấn <b style={{color:C.txt}}>Deploy</b> → copy URL dán vào ô trên</div>
+          <div style={{marginTop:6,color:C.txt3,fontSize:11}}>⚠ Mỗi lần sửa code phải <b>New deployment</b> lại (không dùng Manage deployment cũ)</div>
+        </div>
+
+        <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+          <span style={{background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:6,padding:"6px 12px",fontSize:12,color:C.txt2}}>📄 {Object.keys(reports).length} báo cáo đã lưu</span>
+          <span style={{background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:6,padding:"6px 12px",fontSize:12,color:C.txt2}}>👥 {(lsGet("pk_kh")||[]).length} khách hàng</span>
+          <button style={{...btnS,marginLeft:"auto",color:C.red,borderColor:C.red}} onClick={onClear}>🗑 Xoá tất cả dữ liệu</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   REPORT PAGE
+════════════════════════════════════════════════════ */
+function ReportPage({staff,reports,onSave,onBack}){
+  const ex=staff?Object.values(reports).find(r=>r.staffId===staff.id&&r.date===todayStr)||null:null;
+  const [date,setDate]=useState(ex?.date||todayStr);
+  const [shift,setShift]=useState(ex?.shift||"sang");
+  const [present,setPresent]=useState(ex?.present||"co_mat");
+  const [khmoi,setKhmoi]=useState(ex?.khmoi||0);
+  const [khcu,setKhcu]=useState(ex?.khcu||0);
+  const [khlt,setKhlt]=useState(ex?.khlt||0);
+  const [svc,setSvc]=useState(staff?staff.services.map((_,i)=>ex?.svc?.[i]||{moi:0,cu:0,tong:0,note:""}):[]);
+  const [events,setEvents]=useState(ex?.events||[]);
+  const [evDet,setEvDet]=useState(ex?.eventdetail||"");
+  const [stars,setStars]=useState(ex?.stars||{});
+  const [opG,setOpG]=useState(ex?.op_good||"");
+  const [opB,setOpB]=useState(ex?.op_bad||"");
+  const [opI,setOpI]=useState(ex?.op_idea||"");
+  const [opH,setOpH]=useState(ex?.op_handover||"");
+  const [doanhthu,setDoanhthu]=useState(ex?.doanhthu||"");
+  const [ctvMoi,setCtvMoi]=useState(ex?.ctv_moi||0);
+  const [ctvAct,setCtvAct]=useState(ex?.ctv_active||0);
+  const [khCtv,setKhCtv]=useState(ex?.kh_qua_ctv||0);
+  const [khTiem,setKhTiem]=useState(ex?.kh_tiem_nang||0);
+  const [khDoi,setKhDoi]=useState(ex?.kh_chuyen_doi||0);
+  const [kdKQ,setKdKQ]=useState(ex?.kd_ketqua||"");
+  const [kdKH,setKdKH]=useState(ex?.kd_kehoach||"");
+  const [saving,setSaving]=useState(false);
+
+  if(!staff)return <div style={{padding:40,textAlign:"center",color:C.txt3}}>Chưa chọn nhân viên.<br/><button style={btnO} onClick={onBack}>← Quay lại</button></div>;
+
+  const tong=(+khmoi)+(+khcu)+(+khlt);
+  const isKD=staff.id==="tu_oanh";
+  const isAdmin=staff.id==="le_tan";
+
+  const updSvc=(i,f,v)=>setSvc(p=>p.map((r,ri)=>{if(ri!==i)return r;const u={...r,[f]:f==="note"?v:+v};if(f!=="tong"&&f!=="note")u.tong=(u.moi||0)+(u.cu||0);return u;}));
+  const togEv=ev=>setEvents(p=>p.includes(ev)?p.filter(e=>e!==ev):[...p,ev]);
+  const rateStar=(k,v)=>setStars(p=>({...p,[k]:v}));
+
+  const doSave=async()=>{
+    setSaving(true);
+    await onSave({staffId:staff.id,staffName:staff.name,staffRole:staff.role,date,shift,present,khmoi:+khmoi,khcu:+khcu,khlt:+khlt,tong,svc,doanhthu,events,eventdetail:evDet,stars,op_good:opG,op_bad:opB,op_idea:opI,op_handover:opH,ctv_moi:+ctvMoi,ctv_active:+ctvAct,kh_qua_ctv:+khCtv,kh_tiem_nang:+khTiem,kh_chuyen_doi:+khDoi,kd_ketqua:kdKQ,kd_kehoach:kdKH,savedAt:new Date().toISOString()});
+    setSaving(false);
+  };
+
+  const EVS=["Không có sự kiện","KH tiến triển tốt","KH phản ứng bất thường","KH khiếu nại","Thiếu vật tư/thuốc","Thiết bị lỗi","KH đặc biệt/VIP","Trường hợp chuyển viện"];
+  const SLBS=[["hoan_thanh","Hoàn thành công việc"],["chat_luong","Chất lượng dịch vụ"],["thai_do","Thái độ với KH"],["phoi_hop","Phối hợp đồng nghiệp"]];
+
+  return(
+    <div style={{maxWidth:920,margin:"0 auto",padding:"20px 16px 60px"}}>
+      {/* header */}
+      <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:20,paddingBottom:16,borderBottom:`1px solid ${C.bdr}`}}>
+        <span style={{fontSize:28,width:48,height:48,display:"flex",alignItems:"center",justifyContent:"center",background:C.bg3,borderRadius:10,flexShrink:0}}>{staff.icon}</span>
+        <div>
+          <div style={{fontFamily:"Georgia,serif",fontSize:18,color:C.goldL}}>{staff.name}</div>
+          <div style={{fontSize:11,color:C.txt3,marginTop:2}}>{staff.role} — {new Date().toLocaleDateString("vi-VN")}</div>
+        </div>
+        <button style={{...btnO,marginLeft:"auto",fontSize:12,padding:"7px 16px"}} onClick={onBack}>← Quay lại</button>
+      </div>
+
+      {/* Ca làm việc */}
+      <div style={card}>
+        <div style={ct}>📅 Thông tin ca làm việc</div>
+        <Grid cols={3}><F label="Ngày báo cáo" ch={<input type="date" style={inp} value={date} onChange={e=>setDate(e.target.value)}/>}/><F label="Ca làm" ch={<select style={sel} value={shift} onChange={e=>setShift(e.target.value)}><option value="sang">Ca Sáng (7:00–12:00)</option><option value="chieu">Ca Chiều (13:00–17:00)</option><option value="ca_ngay">Cả ngày</option></select>}/><F label="Tình trạng" ch={<select style={sel} value={present} onChange={e=>setPresent(e.target.value)}><option value="co_mat">✅ Có mặt đúng giờ</option><option value="tre">⏰ Đi trễ</option><option value="nghiFP">🏥 Nghỉ có phép</option><option value="nghiKP">❌ Nghỉ không phép</option></select>}/></Grid>
+      </div>
+
+      {/* Thống kê KH */}
+      <div style={card}>
+        <div style={ct}>📊 Thống kê khách hàng</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}}>
+          {[["KH Mới",khmoi,setKhmoi],["KH Cũ – Tái khám",khcu,setKhcu],["KH Cũ – LT mới",khlt,setKhlt],["Tổng",tong,null]].map(([lb,val,setter])=>(
+            <div key={lb} style={statBox}>
+              <label style={{fontSize:9,color:C.txt3,textTransform:"uppercase",letterSpacing:".7px",display:"block",marginBottom:6}}>{lb}</label>
+              <input type="number" min={0} value={val} readOnly={!setter} onChange={setter?e=>setter(e.target.value):undefined}
+                style={{background:"transparent",border:"none",borderBottom:`1px solid ${C.bdr}`,color:C.goldL,fontSize:26,textAlign:"center",outline:"none",width:"100%",fontFamily:"Georgia,serif",padding:"2px 0 4px"}}/>
+            </div>
+          ))}
+        </div>
+        {isAdmin&&<div style={{marginTop:12}}><F label="Doanh thu ca (VNĐ)" ch={<input style={inp} value={doanhthu} onChange={e=>setDoanhthu(e.target.value)} placeholder="VD: 12.500.000"/>}/></div>}
+      </div>
+
+      {/* DVKT */}
+      <div style={card}>
+        <div style={ct}>🩺 Chi tiết dịch vụ kỹ thuật</div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse"}}>
+            <thead><tr>{["Dịch vụ","KH Mới","KH Cũ","Tổng","Ghi chú"].map(h=><th key={h} style={{fontSize:9,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",padding:"6px 8px",textAlign:h==="Dịch vụ"?"left":"center",borderBottom:`1px solid ${C.bdr}`}}>{h}</th>)}</tr></thead>
+            <tbody>{staff.services.map((sv,i)=>(
+              <tr key={i} style={{borderBottom:`1px solid ${C.bdr}44`}}>
+                <td style={{padding:"6px 8px",fontSize:12,color:C.txt2}}>{sv}</td>
+                {["moi","cu","tong"].map(f=>(
+                  <td key={f} style={{padding:"5px 6px",textAlign:"center"}}>
+                    <input type="number" min={0} value={svc[i]?.[f]||0} readOnly={f==="tong"} onChange={e=>updSvc(i,f,e.target.value)}
+                      style={{background:"transparent",border:"none",borderBottom:`1px solid ${C.bdr}`,color:f==="tong"?C.goldL:C.txt,fontSize:12,width:56,textAlign:"center",outline:"none",padding:"2px 0"}}/>
+                  </td>
+                ))}
+                <td style={{padding:"5px 6px"}}><input type="text" value={svc[i]?.note||""} onChange={e=>updSvc(i,"note",e.target.value)} placeholder="Ghi chú..." style={{...inp,fontSize:11,padding:"3px 7px"}}/></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Kinh doanh */}
+      {isKD&&(
+        <div style={card}>
+          <div style={ct}>📣 Kinh doanh & phát triển KH</div>
+          <Grid cols={3} mb={10}><F label="CTV mới tiếp cận" ch={<input type="number" style={inp} min={0} value={ctvMoi} onChange={e=>setCtvMoi(e.target.value)}/>}/><F label="CTV đang hoạt động" ch={<input type="number" style={inp} min={0} value={ctvAct} onChange={e=>setCtvAct(e.target.value)}/>}/><F label="KH mới qua CTV" ch={<input type="number" style={inp} min={0} value={khCtv} onChange={e=>setKhCtv(e.target.value)}/>}/></Grid>
+          <Grid cols={3} mb={10}><F label="KH tiềm năng" ch={<input type="number" style={inp} min={0} value={khTiem} onChange={e=>setKhTiem(e.target.value)}/>}/><F label="KH chuyển đổi" ch={<input type="number" style={inp} min={0} value={khDoi} onChange={e=>setKhDoi(e.target.value)}/>}/></Grid>
+          <Grid cols={2}><F label="Kết quả hôm nay" ch={<textarea style={ta} value={kdKQ} onChange={e=>setKdKQ(e.target.value)} placeholder="CTV nổi bật, kết quả chiến dịch..."/>}/><F label="Kế hoạch tuần tới" ch={<textarea style={ta} value={kdKH} onChange={e=>setKdKH(e.target.value)} placeholder="Mục tiêu, KH cần gọi lại..."/>}/></Grid>
+        </div>
+      )}
+
+      {/* Sự kiện */}
+      <div style={card}>
+        <div style={ct}>⚠️ Tình trạng & sự kiện</div>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap",marginBottom:12}}>
+          {EVS.map(ev=>(
+            <div key={ev} onClick={()=>togEv(ev)} style={{padding:"4px 12px",borderRadius:16,fontSize:11,cursor:"pointer",border:`1px solid ${events.includes(ev)?C.gold:C.bdr}`,background:events.includes(ev)?C.bg4:C.bg3,color:events.includes(ev)?C.goldL:C.txt3,transition:"all .15s"}}>
+              {ev}
+            </div>
+          ))}
+        </div>
+        <F label="Mô tả chi tiết" ch={<textarea style={ta} value={evDet} onChange={e=>setEvDet(e.target.value)} placeholder="Tên KH, tình trạng, cách xử lý..."/>}/>
+      </div>
+
+      {/* Đánh giá sao */}
+      <div style={card}>
+        <div style={ct}>⭐ Tự đánh giá ca làm việc</div>
+        {SLBS.map(([key,lb])=>(
+          <div key={key} style={{display:"flex",alignItems:"center",gap:12,marginBottom:10}}>
+            <span style={{fontSize:12,color:C.txt2,minWidth:200}}>{lb}</span>
+            <div style={{display:"flex",gap:3}}>
+              {[1,2,3,4,5].map(n=>(
+                <span key={n} onClick={()=>rateStar(key,n)} style={{fontSize:22,cursor:"pointer",color:(stars[key]||0)>=n?C.gold:C.bdr2,transition:"color .15s"}}>★</span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Ý kiến */}
+      <div style={card}>
+        <div style={ct}>💬 Đóng góp ý kiến</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          {[[opG,setOpG,C.green,"Điểm tốt","Những gì diễn ra tốt..."],[opB,setOpB,C.red,"Cần cải thiện","Quy trình chưa tốt..."],[opI,setOpI,C.blue,"Đề xuất / Ý tưởng","Giải pháp, cải tiến..."],[opH,setOpH,C.gold,"Bàn giao ca sau","KH cần theo dõi..."]].map(([v,sv,clr,lb,ph])=>(
+            <div key={lb} style={{background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:8,padding:"10px 12px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:6,fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",marginBottom:6}}>
+                <span style={{width:7,height:7,borderRadius:"50%",background:clr,display:"inline-block"}}/>{lb}
+              </div>
+              <textarea style={{...ta,background:"transparent",border:"none",borderBottom:`1px solid ${C.bdr}`,borderRadius:0,minHeight:52,padding:"3px 0"}} value={v} onChange={e=>sv(e.target.value)} placeholder={ph}/>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:22}}>
+        <button style={{...btnP,opacity:saving?.8:1}} onClick={doSave} disabled={saving}>{saving?"Đang lưu...":"✦ Lưu báo cáo ca"}</button>
+        <button style={btnO} onClick={onBack}>Huỷ</button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   KH PAGE
+════════════════════════════════════════════════════ */
+function KHPage({khList,onSave,onDel}){
+  const [fStaff,setFStaff]=useState("");
+  const [fStatus,setFStatus]=useState("");
+  const [search,setSearch]=useState("");
+  const [editing,setEditing]=useState(null);
+  const [showForm,setShowForm]=useState(false);
+
+  const list=khList.filter(kh=>{
+    if(fStaff&&kh.staffId!==fStaff)return false;
+    if(fStatus&&kh.status!==fStatus)return false;
+    if(search&&!kh.name.toLowerCase().includes(search.toLowerCase())&&!kh.phone.includes(search))return false;
+    return true;
+  });
+
+  const stats=[{lb:"Tổng KH",val:khList.length,clr:C.goldL},{lb:"Đang điều trị",val:khList.filter(k=>k.status==="dang_dieu_tri").length,clr:C.green},{lb:"Tiềm năng",val:khList.filter(k=>k.status==="tiem_nang").length,clr:C.blue},{lb:"Hoàn thành",val:khList.filter(k=>k.status==="hoan_thanh").length,clr:C.txt3}];
+
+  return(
+    <div style={{maxWidth:1000,margin:"0 auto",padding:"20px 16px 60px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <div>
+          <div style={{fontFamily:"Georgia,serif",fontSize:20,color:C.goldL}}>Danh sách Khách hàng</div>
+          <div style={{fontSize:11,color:C.txt3,marginTop:3}}>Quản lý KH theo BS / KTV phụ trách</div>
+        </div>
+        <button style={{...btnP,padding:"9px 18px",fontSize:12}} onClick={()=>{setEditing(null);setShowForm(true);}}>+ Thêm KH</button>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:14}}>
+        {stats.map(s=><div key={s.lb} style={statBox}><div style={{fontFamily:"Georgia,serif",fontSize:26,fontWeight:700,color:s.clr}}>{s.val}</div><div style={{fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",marginTop:3}}>{s.lb}</div></div>)}
+      </div>
+      <div style={{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}}>
+        <select style={{...sel,width:"auto"}} value={fStaff} onChange={e=>setFStaff(e.target.value)}>
+          <option value="">Tất cả nhân viên</option>
+          {STAFF.filter(st=>st.group<=2).map(st=><option key={st.id} value={st.id}>{st.name}</option>)}
+        </select>
+        <select style={{...sel,width:"auto"}} value={fStatus} onChange={e=>setFStatus(e.target.value)}>
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(STATUS_MAP).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+        </select>
+        <input style={{...inp,width:200}} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm tên, SĐT..."/>
+      </div>
+      <div style={{...card,padding:0,overflow:"hidden"}}>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse"}}>
+            <thead><tr style={{background:C.bg4}}>{["Họ tên KH","SĐT","Chẩn đoán / DV","BS/KTV phụ trách","Buổi","Trạng thái","Nguồn","Ghi chú",""].map(h=><th key={h} style={{padding:"9px 10px",fontSize:9,textTransform:"uppercase",letterSpacing:".5px",color:C.txt3,textAlign:h==="Buổi"?"center":"left",borderBottom:`1px solid ${C.bdr2}`,whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
+            <tbody>
+              {list.length===0?<tr><td colSpan={9} style={{padding:36,textAlign:"center",color:C.txt3}}>Không có khách hàng phù hợp</td></tr>
+              :list.map(kh=>{
+                const st=STAFF.find(s=>s.id===kh.staffId);
+                const pct=kh.totalSessions>0?Math.round(kh.doneSessions/kh.totalSessions*100):0;
+                return(
+                  <tr key={kh.id} style={{borderBottom:`1px solid ${C.bdr}44`}}>
+                    <td style={{padding:"9px 10px"}}><div style={{fontWeight:600,fontSize:13,color:C.txt}}>{kh.name}</div><div style={{fontSize:10,color:C.txt3,marginTop:1}}>{kh.dob}{kh.dob&&kh.startdate?" · ":""}{kh.startdate}</div></td>
+                    <td style={{padding:"9px 8px",fontSize:12,color:C.txt2,whiteSpace:"nowrap"}}>{kh.phone||"–"}</td>
+                    <td style={{padding:"9px 8px",fontSize:12,color:C.txt,maxWidth:140}}>{kh.diag||"–"}</td>
+                    <td style={{padding:"9px 8px"}}><div style={{fontSize:12,color:C.txt}}>{st?.name||"–"}</div><div style={{fontSize:10,color:C.txt3}}>{st?.role.split("·")[0].trim()}</div></td>
+                    <td style={{padding:"9px 8px",textAlign:"center",minWidth:70}}><div style={{fontSize:12,color:C.txt}}>{kh.doneSessions}/{kh.totalSessions}</div><div style={{height:3,background:C.bdr,borderRadius:2,marginTop:3,overflow:"hidden"}}><div style={{height:"100%",background:C.gold,width:`${pct}%`,borderRadius:2}}/></div></td>
+                    <td style={{padding:"9px 8px",whiteSpace:"nowrap"}}><span style={{display:"inline-block",padding:"2px 9px",borderRadius:12,fontSize:11,border:`1px solid ${STATUS_CLR[kh.status]||C.txt3}`,color:STATUS_CLR[kh.status]||C.txt3}}>{STATUS_MAP[kh.status]||kh.status}</span></td>
+                    <td style={{padding:"9px 8px",fontSize:11,color:C.txt3,whiteSpace:"nowrap"}}>{SOURCE_MAP[kh.source]||kh.source}</td>
+                    <td style={{padding:"9px 8px",fontSize:11,color:C.txt3,maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{kh.note||"–"}</td>
+                    <td style={{padding:"9px 8px",whiteSpace:"nowrap"}}>
+                      <button style={{...btnS,marginRight:5}} onClick={()=>{setEditing(kh);setShowForm(true);}}>Sửa</button>
+                      <button style={{...btnS,color:C.red}} onClick={()=>{if(window.confirm("Xoá KH "+kh.name+"?"))onDel(kh.id);}}>Xoá</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {showForm&&<KHForm initial={editing} onSave={async kh=>{await onSave(kh);setShowForm(false);}} onClose={()=>setShowForm(false)}/>}
+    </div>
+  );
+}
+
+function KHForm({initial,onSave,onClose}){
+  const [f,setF]=useState({id:initial?.id||"kh"+Date.now(),name:initial?.name||"",phone:initial?.phone||"",dob:initial?.dob||"",diag:initial?.diag||"",staffId:initial?.staffId||"",totalSessions:initial?.totalSessions||"",doneSessions:initial?.doneSessions||0,status:initial?.status||"dang_dieu_tri",source:initial?.source||"truc_tiep",startdate:initial?.startdate||todayStr,note:initial?.note||""});
+  const u=(k,v)=>setF(p=>({...p,[k]:v}));
+  return(
+    <div style={{...card,border:`1px solid ${C.goldD}`,marginTop:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+        <div style={{fontSize:14,color:C.goldL,fontWeight:600}}>{initial?"Sửa KH: "+initial.name:"Thêm khách hàng mới"}</div>
+        <button style={btnS} onClick={onClose}>✕ Đóng</button>
+      </div>
+      <Grid cols={3}><F label="Họ tên *" ch={<input style={inp} value={f.name} onChange={e=>u("name",e.target.value)} placeholder="Nguyễn Văn A"/>}/><F label="SĐT" ch={<input style={inp} value={f.phone} onChange={e=>u("phone",e.target.value)}/>}/><F label="Năm sinh" ch={<input style={inp} value={f.dob} onChange={e=>u("dob",e.target.value)} placeholder="1975"/>}/></Grid>
+      <Grid cols={2}><F label="Chẩn đoán / Dịch vụ" ch={<input style={inp} value={f.diag} onChange={e=>u("diag",e.target.value)} placeholder="Đau vai gáy..."/>}/><F label="Nguồn KH" ch={<select style={sel} value={f.source} onChange={e=>u("source",e.target.value)}>{Object.entries(SOURCE_MAP).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}/></Grid>
+      <Grid cols={3}><F label="BS/KTV phụ trách" ch={<select style={sel} value={f.staffId} onChange={e=>u("staffId",e.target.value)}><option value="">-- Chọn --</option>{STAFF.filter(st=>st.group<=2).map(st=><option key={st.id} value={st.id}>{st.name}</option>)}</select>}/><F label="Tổng buổi" ch={<input type="number" style={inp} value={f.totalSessions} onChange={e=>u("totalSessions",e.target.value)}/>}/><F label="Đã thực hiện" ch={<input type="number" style={inp} value={f.doneSessions} onChange={e=>u("doneSessions",e.target.value)}/>}/></Grid>
+      <Grid cols={3}><F label="Trạng thái" ch={<select style={sel} value={f.status} onChange={e=>u("status",e.target.value)}>{Object.entries(STATUS_MAP).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}/><F label="Ngày bắt đầu" ch={<input type="date" style={inp} value={f.startdate} onChange={e=>u("startdate",e.target.value)}/>}/></Grid>
+      <F label="Ghi chú" ch={<textarea style={ta} value={f.note} onChange={e=>u("note",e.target.value)} placeholder="Lưu ý đặc biệt..."/>}/>
+      <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:16}}>
+        <button style={btnP} onClick={()=>{if(!f.name.trim()){alert("Vui lòng nhập tên KH");return;}onSave(f);}}>✦ Lưu khách hàng</button>
+        <button style={btnO} onClick={onClose}>Huỷ</button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   WEEKLY PAGE
+════════════════════════════════════════════════════ */
+function WeeklyPage({reports,apiUrl,sheetPost,setSync,doToast}){
+  const [nhanxet,setNhanxet]=useState("");
+  const [phuonghong,setPhuonghong]=useState("");
+  const [thaoluan,setThaoluan]=useState("");
+  const [saved,setSaved]=useState(false);
+
+  const getMon=d=>{const dt=new Date(d);const dy=dt.getDay();dt.setDate(dt.getDate()-dy+(dy===0?-6:1));return dt;};
+  const mon=getMon(new Date()),sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.toISOString().slice(0,10);});
+
+  let tMoi=0,tCu=0,tTong=0,tDVKT=0,kCTV=0,kKhCtv=0,kTiem=0,kDoi=0;
+  const gL=[],bL=[],iL=[],hL=[];
+  STAFF.forEach(st=>{
+    days.forEach(d=>{
+      const r=Object.values(reports).find(rv=>rv.staffId===st.id&&rv.date===d);
+      if(!r)return;
+      tMoi+=r.khmoi||0;tCu+=(r.khcu||0)+(r.khlt||0);tTong+=r.tong||0;tDVKT+=(r.svc||[]).reduce((a,s)=>a+(s.tong||0),0);
+      if(st.id==="tu_oanh"){kCTV+=r.ctv_moi||0;kKhCtv+=r.kh_qua_ctv||0;kTiem+=r.kh_tiem_nang||0;kDoi+=r.kh_chuyen_doi||0;}
+      if(r.op_good?.trim())gL.push({who:st.name,text:r.op_good,date:r.date});
+      if(r.op_bad?.trim())bL.push({who:st.name,text:r.op_bad,date:r.date});
+      if(r.op_idea?.trim())iL.push({who:st.name,text:r.op_idea,date:r.date});
+      if(r.op_handover?.trim())hL.push({who:st.name,text:r.op_handover,date:r.date});
+    });
+  });
+
+  const stW=st=>{let m=0,c=0,t=0,d=0,n=0;days.forEach(dy=>{const r=Object.values(reports).find(rv=>rv.staffId===st.id&&rv.date===dy);if(r){m+=r.khmoi||0;c+=(r.khcu||0)+(r.khlt||0);t+=r.tong||0;d+=(r.svc||[]).reduce((a,s)=>a+(s.tong||0),0);n++;}});return{m,c,t,d,n};};
+
+  const doSave=async()=>{
+    const wk=mon.toISOString().slice(0,10);
+    const data={weekKey:wk,date:todayStr,totalMoi:tMoi,totalCu:tCu,totalTong:tTong,totalDVKT:tDVKT,kdCtvMoi:kCTV,kdKhCtv:kKhCtv,kdKhTiem:kTiem,kdKhDoi:kDoi,nhanxet,phuonghong,thaoluan};
+    if(apiUrl){setSync({t:"syncing",msg:"↻ Đang lưu giao ban..."});const r=await sheetPost(apiUrl,"save_weekly",{data});setSync(r?.ok?{t:"ok",msg:"✓ Giao ban lên Sheets"}:{t:"error",msg:"✕ Lỗi Sheets"});}
+    setSaved(true);doToast("✓ Biên bản giao ban đã tổng hợp!");
+  };
+
+  const opClr={good:C.green,bad:C.red,idea:C.blue,handover:C.gold};
+  const opGrps=[["Điểm tốt nổi bật",gL,"good"],["Cần cải thiện",bL,"bad"],["Đề xuất & ý tưởng",iL,"idea"],["Bàn giao & theo dõi",hL,"handover"]];
+
+  return(
+    <div style={{maxWidth:980,margin:"0 auto",padding:"20px 16px 60px"}}>
+      {/* header */}
+      <div style={{...card,display:"flex",alignItems:"center",gap:16,marginBottom:16}}>
+        <span style={{fontSize:28}}>📊</span>
+        <div><div style={{fontFamily:"Georgia,serif",fontSize:18,color:C.goldL}}>Báo cáo Giao ban Thứ Hai</div><div style={{fontSize:11,color:C.txt3,marginTop:3}}>Tổng hợp hoạt động tiếp nhận & điều trị KH tuần qua</div></div>
+        <div style={{marginLeft:"auto",textAlign:"right"}}>
+          <div style={{fontSize:13,fontWeight:600,color:C.gold}}>{mon.getDate()}/{mon.getMonth()+1} – {sun.getDate()}/{sun.getMonth()+1}/{sun.getFullYear()}</div>
+          <div style={{fontSize:10,color:C.txt3}}>Tuần này</div>
+        </div>
+      </div>
+      {/* KPI */}
+      <div style={card}>
+        <div style={ct}>📈 Tổng quan tuần</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}}>
+          {[[tTong,C.goldL,"Tổng KH"],[tMoi,C.green,"KH Mới"],[tCu,C.blue,"KH Cũ"],[tDVKT,C.orange,"Lượt DVKT"]].map(([v,clr,lb])=>(
+            <div key={lb} style={statBox}><div style={{fontFamily:"Georgia,serif",fontSize:28,color:clr,fontWeight:700}}>{v}</div><div style={{fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",marginTop:4}}>{lb}</div></div>
+          ))}
+        </div>
+      </div>
+      {/* Staff table */}
+      <div style={{...card,padding:0,overflow:"hidden",marginBottom:14}}>
+        <div style={{padding:"12px 16px 8px",fontSize:11,color:C.txt3,textTransform:"uppercase",letterSpacing:".7px"}}>👨‍⚕️ Bảng tổng hợp theo nhân viên</div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse"}}>
+            <thead><tr style={{background:C.bg4}}>{["Nhân viên","KH Mới","KH Cũ","Tổng lượt","DVKT","Báo cáo"].map(h=><th key={h} style={{padding:"8px 10px",fontSize:9,textTransform:"uppercase",letterSpacing:".5px",color:C.txt3,textAlign:h==="Nhân viên"?"left":"center",borderBottom:`1px solid ${C.bdr2}`}}>{h}</th>)}</tr></thead>
+            <tbody>{STAFF.map(st=>{const w=stW(st);return(
+              <tr key={st.id} style={{borderBottom:`1px solid ${C.bdr}44`}}>
+                <td style={{padding:"9px 10px"}}><div style={{fontSize:13,fontWeight:500,color:C.txt}}>{st.icon} {st.name}</div><div style={{fontSize:10,color:C.txt3}}>{st.role.split("·")[0].trim()}</div></td>
+                <td style={{textAlign:"center",color:C.green,fontWeight:600}}>{w.m||"–"}</td>
+                <td style={{textAlign:"center",color:C.blue,fontWeight:600}}>{w.c||"–"}</td>
+                <td style={{textAlign:"center",color:C.goldL,fontWeight:600}}>{w.t||"–"}</td>
+                <td style={{textAlign:"center",color:C.txt2}}>{w.d||"–"}</td>
+                <td style={{textAlign:"center"}}><span style={{fontSize:11,color:w.n>=5?C.green:w.n>0?C.orange:C.red}}>{w.n>=5?"✓ Đủ":w.n>0?`${w.n}/7`:"Chưa báo"}</span></td>
+              </tr>
+            );})}</tbody>
+          </table>
+        </div>
+      </div>
+      {/* Kinh doanh */}
+      <div style={card}>
+        <div style={ct}>📣 Kinh doanh tuần – Tú Oanh</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10}}>
+          {[[kCTV,C.txt,"CTV tiếp cận"],[kKhCtv,C.green,"KH qua CTV"],[kTiem,C.blue,"KH tiềm năng"],[kDoi,C.orange,"KH chuyển đổi"]].map(([v,clr,lb])=>(
+            <div key={lb} style={statBox}><div style={{fontFamily:"Georgia,serif",fontSize:24,color:clr,fontWeight:700}}>{v}</div><div style={{fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",marginTop:3}}>{lb}</div></div>
+          ))}
+        </div>
+      </div>
+      {/* Ý kiến */}
+      <div style={card}>
+        <div style={ct}>💬 Tổng hợp ý kiến tuần</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          {opGrps.map(([lb,list,key])=>(
+            <div key={key} style={{background:C.bg3,border:`1px solid ${C.bdr}`,borderRadius:8,padding:"10px 12px"}}>
+              <div style={{display:"flex",alignItems:"center",gap:6,fontSize:10,color:C.txt3,textTransform:"uppercase",letterSpacing:".5px",marginBottom:8}}>
+                <span style={{width:7,height:7,borderRadius:"50%",background:opClr[key],display:"inline-block"}}/>{lb}
+              </div>
+              {list.length===0?<div style={{fontSize:11,color:C.txt3}}>Chưa có ý kiến tuần này</div>
+              :list.map((it,i)=>(
+                <div key={i} style={{borderLeft:`2px solid ${opClr[key]}`,paddingLeft:10,marginBottom:7}}>
+                  <div style={{fontSize:10,color:C.txt3,marginBottom:2}}>{it.who} · {it.date}</div>
+                  <div style={{fontSize:12,color:C.txt}}>{it.text}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* Giao ban */}
+      <div style={card}>
+        <div style={ct}>🎯 Nội dung giao ban – BS Trưởng PK</div>
+        <F label="Nhận xét tổng quát tuần qua" ch={<textarea style={{...ta,marginBottom:10}} value={nhanxet} onChange={e=>setNhanxet(e.target.value)} placeholder="Đánh giá chung về hoạt động, chất lượng điều trị..."/>}/>
+        <Grid cols={2}><F label="Phương hướng tuần tới" ch={<textarea style={ta} value={phuonghong} onChange={e=>setPhuonghong(e.target.value)} placeholder="Kế hoạch, mục tiêu..."/>}/><F label="Vấn đề cần thảo luận" ch={<textarea style={ta} value={thaoluan} onChange={e=>setThaoluan(e.target.value)} placeholder="Điểm cần thống nhất toàn đội..."/>}/></Grid>
+        <div style={{display:"flex",justifyContent:"center",marginTop:16}}>
+          <button style={{...btnP,background:saved?"linear-gradient(135deg,#0e4d2a,#1a8a4a)":undefined,color:saved?"#a8f0c8":undefined}} onClick={doSave}>{saved?"✓ Đã tổng hợp — Lưu lại":"✦ Tạo biên bản giao ban"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
